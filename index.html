@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPL Match Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --surface2: #1a1e28;
+    --border: rgba(255,255,255,0.07);
+    --gold: #f0b429;
+    --gold2: #ffd166;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* pitch lines background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 79px,
+        rgba(255,255,255,0.015) 79px,
+        rgba(255,255,255,0.015) 80px
+      ),
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 79px,
+        rgba(255,255,255,0.015) 79px,
+        rgba(255,255,255,0.015) 80px
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  /* header */
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    animation: fadeDown 0.6s ease both;
+  }
+  .header-badge {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid rgba(240,180,41,0.3);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+  }
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    letter-spacing: 0.04em;
+    line-height: 0.95;
+    background: linear-gradient(135deg, #fff 0%, var(--gold2) 60%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 0.75rem;
+    font-weight: 300;
+  }
+
+  /* card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.5s ease both;
+  }
+  .card-label {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.25rem;
+    font-weight: 500;
+  }
+
+  /* team vs row */
+  .vs-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 1rem;
+    align-items: center;
+  }
+  .vs-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* selects & inputs */
+  select, input[type="radio"] { accent-color: var(--gold); }
+  select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 0.7rem 1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  select:focus { border-color: var(--gold); }
+  select option { background: #1a1e28; }
+
+  /* toss options */
+  .toss-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .radio-card {
+    position: relative;
+  }
+  .radio-card input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0; height: 0;
+  }
+  .radio-card label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0.65rem 1rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .radio-card input[type="radio"]:checked + label {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(240,180,41,0.08);
+  }
+
+  /* predict button */
+  .btn-predict {
+    width: 100%;
+    padding: 1rem;
+    background: var(--gold);
+    color: #0a0c10;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+  }
+  .btn-predict:hover { background: var(--gold2); transform: translateY(-1px); }
+  .btn-predict:active { transform: translateY(0); }
+  .btn-predict:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* results */
+  #results { display: none; animation: fadeUp 0.5s ease both; }
+
+  .winner-banner {
+    background: linear-gradient(135deg, rgba(240,180,41,0.12), rgba(240,180,41,0.04));
+    border: 1px solid rgba(240,180,41,0.25);
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    margin-bottom: 1.25rem;
+  }
+  .winner-tag {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  .winner-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    letter-spacing: 0.05em;
+    background: linear-gradient(135deg, #fff, var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .winner-sub { color: var(--muted); font-size: 13px; margin-top: 0.25rem; }
+
+  /* probability bar */
+  .prob-section { margin-bottom: 1.25rem; }
+  .prob-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-size: 13px;
+  }
+  .prob-name { font-weight: 500; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prob-pct { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; }
+  .prob-bar-wrap {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+  }
+  .prob-bar-t1 {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 4px 0 0 4px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+  .prob-bar-t2 {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 0 4px 4px 0;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    text-align: center;
+  }
+  .stat-title {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+  .stat-vs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+  .stat-num.gold { color: var(--gold); }
+  .stat-num.blue { color: var(--blue); }
+  .stat-sep { color: var(--muted); font-size: 12px; }
+
+  /* reset */
+  .btn-reset {
+    width: 100%;
+    padding: 0.75rem;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+
+  /* loader */
+  .loader { display: none; text-align: center; padding: 2rem; color: var(--muted); font-size: 13px; }
+  .spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-bottom: 0.5rem;
+  }
+
+  /* error */
+  .error-box {
+    display: none;
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.25);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    color: #fca5a5;
+    font-size: 13px;
+    margin-top: 0.75rem;
+  }
+
+  @keyframes fadeDown { from { opacity:0; transform: translateY(-16px); } to { opacity:1; transform: none; } }
+  @keyframes fadeUp   { from { opacity:0; transform: translateY(16px);  } to { opacity:1; transform: none; } }
+  @keyframes spin     { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-badge">AI Powered Prediction</div>
+    <h1>IPL<br>Predictor</h1>
+    <p>Select two teams, venue and toss details to get the match prediction</p>
+  </div>
+
+  <div id="form-section">
+
+    <!-- Teams -->
+    <div class="card" style="animation-delay:0.1s">
+      <div class="card-label">Select Teams</div>
+      <div class="vs-row">
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:0.08em;text-transform:uppercase">Team 1</div>
+          <select id="team1">
+            <option value="">Choose team...</option>
+          </select>
+        </div>
+        <div class="vs-label">VS</div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:0.08em;text-transform:uppercase">Team 2</div>
+          <select id="team2">
+            <option value="">Choose team...</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Venue -->
+    <div class="card" style="animation-delay:0.2s">
+      <div class="card-label">Venue</div>
+      <select id="venue">
+        <option value="">Select stadium...</option>
+      </select>
+    </div>
+
+    <!-- Toss -->
+    <div class="card" style="animation-delay:0.3s">
+      <div class="card-label">Toss Details</div>
+      <div style="margin-bottom:1rem">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:0.6rem">Toss won by</div>
+        <div class="toss-grid">
+          <div class="radio-card">
+            <input type="radio" name="toss_winner" id="tw1" value="team1">
+            <label for="tw1" id="tw1-label">Team 1</label>
+          </div>
+          <div class="radio-card">
+            <input type="radio" name="toss_winner" id="tw2" value="team2">
+            <label for="tw2" id="tw2-label">Team 2</label>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:0.6rem">Elected to</div>
+        <div class="toss-grid">
+          <div class="radio-card">
+            <input type="radio" name="toss_decision" id="td-bat" value="bat">
+            <label for="td-bat">Bat first</label>
+          </div>
+          <div class="radio-card">
+            <input type="radio" name="toss_decision" id="td-field" value="field">
+            <label for="td-field">Field first</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-predict" id="predict-btn" onclick="predict()">Predict Winner</button>
+    <div class="error-box" id="error-box"></div>
+    <div class="loader" id="loader">
+      <div class="spinner"></div><br>Analyzing match data...
+    </div>
+
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+
+    <div class="winner-banner">
+      <div class="winner-tag">Predicted Winner</div>
+      <div class="winner-name" id="winner-name">—</div>
+      <div class="winner-sub" id="winner-sub"></div>
+    </div>
+
+    <!-- Probability -->
+    <div class="card prob-section">
+      <div class="card-label">Win Probability</div>
+      <div class="prob-row">
+        <span class="prob-name" id="prob-name1">Team 1</span>
+        <span class="prob-pct" style="color:var(--gold)" id="prob-pct1">—</span>
+      </div>
+      <div class="prob-row" style="margin-top:0.4rem">
+        <span class="prob-name" id="prob-name2">Team 2</span>
+        <span class="prob-pct" style="color:var(--blue)" id="prob-pct2">—</span>
+      </div>
+      <div style="margin-top:0.75rem" class="prob-bar-wrap">
+        <div class="prob-bar-t1" id="bar1" style="width:50%"></div>
+        <div class="prob-bar-t2" id="bar2" style="width:50%"></div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-label">Match Stats</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-title">Overall win %</div>
+          <div class="stat-vs">
+            <span class="stat-num gold" id="s-wr1">—</span>
+            <span class="stat-sep">vs</span>
+            <span class="stat-num blue" id="s-wr2">—</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Head to Head</div>
+          <div class="stat-vs">
+            <span class="stat-num gold" id="s-h2h1">—</span>
+            <span class="stat-sep">vs</span>
+            <span class="stat-num blue" id="s-h2h2">—</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Recent form</div>
+          <div class="stat-vs">
+            <span class="stat-num gold" id="s-rf1">—</span>
+            <span class="stat-sep">vs</span>
+            <span class="stat-num blue" id="s-rf2">—</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Venue win %</div>
+          <div class="stat-vs">
+            <span class="stat-num gold" id="s-v1">—</span>
+            <span class="stat-sep">vs</span>
+            <span class="stat-num blue" id="s-v2">—</span>
+          </div>
+        </div>
+        <div class="stat-box" style="grid-column: span 2">
+          <div class="stat-title">Playing at</div>
+          <div style="font-size:13px;color:var(--text);margin-top:4px" id="s-venue">—</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-reset" onclick="reset()">Predict Another Match</button>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+
+async function loadOptions() {
+  try {
+    const [teams, venues] = await Promise.all([
+      fetch(`${API}/api/teams`).then(r => r.json()),
+      fetch(`${API}/api/venues`).then(r => r.json()),
+    ]);
+
+    const t1 = document.getElementById('team1');
+    const t2 = document.getElementById('team2');
+    teams.forEach(t => {
+      t1.innerHTML += `<option value="${t}">${t}</option>`;
+      t2.innerHTML += `<option value="${t}">${t}</option>`;
+    });
+
+    const vn = document.getElementById('venue');
+    venues.forEach(v => {
+      vn.innerHTML += `<option value="${v}">${v}</option>`;
+    });
+
+    t1.addEventListener('change', updateTossLabels);
+    t2.addEventListener('change', updateTossLabels);
+  } catch(e) {
+    showError('Could not connect to server. Make sure server.py is running on port 5000.');
+  }
+}
+
+function updateTossLabels() {
+  const t1 = document.getElementById('team1').value || 'Team 1';
+  const t2 = document.getElementById('team2').value || 'Team 2';
+  document.getElementById('tw1-label').textContent = t1;
+  document.getElementById('tw2-label').textContent = t2;
+}
+
+async function predict() {
+  hideError();
+  const team1 = document.getElementById('team1').value;
+  const team2 = document.getElementById('team2').value;
+  const venue = document.getElementById('venue').value;
+  const tw = document.querySelector('input[name="toss_winner"]:checked');
+  const td = document.querySelector('input[name="toss_decision"]:checked');
+
+  if (!team1 || !team2) return showError('Please select both teams.');
+  if (team1 === team2) return showError('Please select two different teams.');
+  if (!venue) return showError('Please select a venue.');
+  if (!tw) return showError('Please select who won the toss.');
+  if (!td) return showError('Please select the toss decision.');
+
+  const toss_winner = tw.value === 'team1' ? team1 : team2;
+
+  document.getElementById('predict-btn').disabled = true;
+  document.getElementById('loader').style.display = 'block';
+
+  try {
+    const res = await fetch(`${API}/api/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ team1, team2, venue, toss_winner, toss_decision: td.value })
+    });
+    const d = await res.json();
+    showResults(d);
+  } catch(e) {
+    showError('Prediction failed. Make sure server.py is running.');
+  } finally {
+    document.getElementById('predict-btn').disabled = false;
+    document.getElementById('loader').style.display = 'none';
+  }
+}
+
+function showResults(d) {
+  document.getElementById('form-section').style.display = 'none';
+  const r = document.getElementById('results');
+  r.style.display = 'block';
+
+  document.getElementById('winner-name').textContent = d.predicted_winner;
+  document.getElementById('winner-sub').textContent =
+    `${d.team1_prob}% chance of winning`;
+
+  document.getElementById('prob-name1').textContent = d.team1;
+  document.getElementById('prob-name2').textContent = d.team2;
+  document.getElementById('prob-pct1').textContent = d.team1_prob + '%';
+  document.getElementById('prob-pct2').textContent = d.team2_prob + '%';
+
+  setTimeout(() => {
+    document.getElementById('bar1').style.width = d.team1_prob + '%';
+    document.getElementById('bar2').style.width = d.team2_prob + '%';
+  }, 100);
+
+  document.getElementById('s-wr1').textContent = d.team1_winrate + '%';
+  document.getElementById('s-wr2').textContent = d.team2_winrate + '%';
+  document.getElementById('s-h2h1').textContent = d.h2h_t1_wins;
+  document.getElementById('s-h2h2').textContent = d.h2h_t2_wins;
+  document.getElementById('s-rf1').textContent = `${d.recent_w1}/${d.recent_m1}`;
+  document.getElementById('s-rf2').textContent = `${d.recent_w2}/${d.recent_m2}`;
+  document.getElementById('s-v1').textContent = d.venue_wr_t1 + '%';
+  document.getElementById('s-v2').textContent = d.venue_wr_t2 + '%';
+  document.getElementById('s-venue').textContent = d.venue;
+}
+
+function reset() {
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('form-section').style.display = 'block';
+}
+
+function showError(msg) {
+  const e = document.getElementById('error-box');
+  e.textContent = msg;
+  e.style.display = 'block';
+}
+function hideError() {
+  document.getElementById('error-box').style.display = 'none';
+}
+
+loadOptions();
+</script>
+</body>
+</html>
